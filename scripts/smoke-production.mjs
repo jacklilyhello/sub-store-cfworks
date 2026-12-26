@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
-import { Miniflare } from 'miniflare';
+import * as simulation from 'miniflare';
+const createSimulator = (options) => new simulation.Miniflare(typeof simulation.convertV4MiniflareOptions === 'function' ? simulation.convertV4MiniflareOptions(options) : options);
 import { existsSync } from 'node:fs';
 const path='/'+ 'a'.repeat(64);
 assert.ok(existsSync('dist/worker.js'));
 assert.ok(existsSync('dist/quickjs.wasm'));
 const base={modules:true,scriptPath:'dist/worker.js',compatibilityDate:'2026-10-20',compatibilityFlags:['nodejs_compat'],modulesRules:[{type:'CompiledWasm',include:['**/*.wasm'],fallthrough:true}],kvNamespaces:['SUB_STORE_DATA']};
 const opts={...base,bindings:{SUB_STORE_FRONTEND_BACKEND_PATH:path,SERVE_FRONTEND:'true',SCRIPT_ENGINE:'quickjs',SUB_STORE_PUSH_SERVICE:'test-secret-not-for-response'}};
-const mf=new Miniflare(opts);
+const mf=createSimulator(opts);
 try {
   const root=await mf.dispatchFetch('http://localhost/');
   assert.equal(root.status,200);assert.match(root.headers.get('content-type')||'',/text\/html/);
@@ -20,6 +21,6 @@ try {
   assert.equal(env.status,200);assert.ok(!(await env.text()).includes('test-secret-not-for-response'));
   console.log('Smoke: front end, management authorization, encoded paths, KV binding and secret redaction passed');
 } finally {await mf.dispose();}
-const denied=new Miniflare({...base,bindings:{SERVE_FRONTEND:'true'}});
+const denied=createSimulator({...base,bindings:{SERVE_FRONTEND:'true'}});
 try {assert.equal((await denied.dispatchFetch('http://localhost/api/utils/worker-status')).status,503);} finally {await denied.dispose();}
 console.log('Smoke: missing secret fails closed');
