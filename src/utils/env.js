@@ -46,7 +46,7 @@ Object.defineProperty(meta, 'worker', {
         const workerEnv = globalThis.__workerEnv || {};
         const subStoreVars = {};
         for (const key in workerEnv) {
-            if (typeof workerEnv[key] === 'string' && /^SUB_STORE_/.test(key)) {
+            if (typeof workerEnv[key] === 'string' && ['SUB_STORE_FRONTEND_BACKEND_PATH', 'SUB_STORE_BACKEND_CUSTOM_NAME', 'SUB_STORE_BACKEND_CUSTOM_ICON', 'SUB_STORE_BACKEND_SYNC_CRON'].includes(key)) {
                 subStoreVars[key] = workerEnv[key];
             }
         }

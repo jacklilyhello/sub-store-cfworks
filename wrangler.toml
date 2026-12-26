@@ -1,4 +1,6 @@
-name = "sub-store-cfworks"
+name = "cf-sub-store"
+workers_dev = false
+preview_urls = false
 main = "dist/worker.js"
 compatibility_date = "2026-10-20"
 compatibility_flags = ["nodejs_compat"]
@@ -22,9 +24,9 @@ SUB_STORE_BACKEND_SYNC_CRON = "30 */4 * * *"
 # 脚本执行引擎：quickjs（推荐，WASM 沙箱）/ disabled（关闭 Script Operator）
 SCRIPT_ENGINE = "quickjs"
 # 后端自定义显示名称
-SUB_STORE_BACKEND_CUSTOM_NAME = "Workers"
+SUB_STORE_BACKEND_CUSTOM_NAME = "Lily Sub-Store"
 # 后端自定义图标
-SUB_STORE_BACKEND_CUSTOM_ICON = "https://cdn.jsdelivr.net/gh/chaizib/sub-store-cfworks@main/png/cloudflare.png"
+SUB_STORE_BACKEND_CUSTOM_ICON = "__SUB_STORE_ICON__"
 # 是否启用前端静态资源托管（合并部署，默认开启）
 SERVE_FRONTEND = "true"
 
@@ -34,3 +36,6 @@ SERVE_FRONTEND = "true"
 #   npx wrangler secret put SUB_STORE_FRONTEND_BACKEND_PATH
 #   输入时填 /你的密码（带 / 前缀）
 # 或用 GitHub Actions 自动生成（见 README「部署」章节）
+
+[observability]
+enabled = false

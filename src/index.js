@@ -130,12 +130,12 @@ export default {
             const backendPath = normalizeBackendPath(
                 env.SUB_STORE_FRONTEND_BACKEND_PATH,
             );
-            const isPublicPath = /^\/(api\/download|api\/preview|api\/sub\/flow)/.test(pathname);
-            const isManagementApi = !isPublicPath && pathname.startsWith('/api/');
-            const isAuthDisabledManagementApi = !backendPath && isManagementApi;
-            if (isAuthDisabledManagementApi) {
-                console.warn(`[Security] SUB_STORE_FRONTEND_BACKEND_PATH is not configured; management API is publicly accessible: ${pathname}`);
-            }
+            if (!backendPath || !/^\/[a-zA-Z0-9_-]{32,}$/.test(backendPath)) return jsonFailure(503, 'Management authentication is not configured');
+            let decodedPath;
+            try { decodedPath = decodeURIComponent(pathname); } catch { return jsonFailure(400, 'Invalid URL path'); }
+            const isPublicPath = /^\/api\/(download|preview|sub\/flow)(?:\/|$)/.test(decodedPath);
+            if (decodedPath.startsWith('/api/') && !pathname.startsWith('/api/')) return jsonFailure(401, 'Unauthorized');
+            if (decodedPath.startsWith('/share/') && !pathname.startsWith('/share/')) return jsonFailure(403, 'Invalid share path');
             if (backendPath) {
                 if (!isPublicPath && pathname.startsWith('/api/')) {
                     // 直接访问 /api/* 没带前缀，拒绝
@@ -193,7 +193,7 @@ export default {
             // 数据迁移
             migrate();
 
-            console.log(`Sub-Store Workers v${version} handling: ${request.method} ${pathname}`);
+            console.log(`Sub-Store Workers v${version} handling: ${request.method}`);
 
             // /share/ 路由的 token 验证（与上游 Node.js 版 be_merge 行为一致）
             // 所有 /share/ 请求都必须携带有效 token，未分享的订阅/文件不可直接访问
@@ -236,9 +236,7 @@ export default {
             response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
             response.headers.set('CDN-Cache-Control', 'no-store');
 
-            if (isAuthDisabledManagementApi) {
-                response.headers.set('X-Sub-Store-Security-Warning', 'SUB_STORE_FRONTEND_BACKEND_PATH is not configured; management API is public');
-            }
+            
 
             // 回写 KV + 确保推送完成
             flushPending(ctx);

@@ -14,7 +14,13 @@ UPSTREAM_BACKEND_DIR="$ROOT/Sub-Store"
 rm -rf "$UPSTREAM_BACKEND_DIR"
 
 echo "[prepare] 克隆上游 Sub-Store 后端源码..."
-git clone --depth 1 "$UPSTREAM_BACKEND_REPO" "$UPSTREAM_BACKEND_DIR"
+BACKEND_SHA=$(tr -d '\r\n' < "$ROOT/.upstream-sha")
+[[ "$BACKEND_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid backend SHA"; exit 1; }
+git init -q "$UPSTREAM_BACKEND_DIR"
+git -C "$UPSTREAM_BACKEND_DIR" remote add origin "$UPSTREAM_BACKEND_REPO"
+git -C "$UPSTREAM_BACKEND_DIR" fetch --depth 1 origin "$BACKEND_SHA"
+git -C "$UPSTREAM_BACKEND_DIR" checkout --detach FETCH_HEAD
+test "$(git -C "$UPSTREAM_BACKEND_DIR" rev-parse HEAD)" = "$BACKEND_SHA"
 
 # 记录上游 SHA，供同步工作流比对
 git -C "$UPSTREAM_BACKEND_DIR" rev-parse HEAD > "$ROOT/.upstream-sha"
@@ -28,7 +34,13 @@ UPSTREAM_FRONTEND_DIR="$ROOT/Sub-Store-Front-End"
 rm -rf "$UPSTREAM_FRONTEND_DIR"
 
 echo "[prepare] 克隆上游 Sub-Store 前端源码..."
-git clone --depth 1 "$UPSTREAM_FRONTEND_REPO" "$UPSTREAM_FRONTEND_DIR"
+FRONTEND_SHA=$(tr -d '\r\n' < "$ROOT/.upstream-fe-sha")
+[[ "$FRONTEND_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid frontend SHA"; exit 1; }
+git init -q "$UPSTREAM_FRONTEND_DIR"
+git -C "$UPSTREAM_FRONTEND_DIR" remote add origin "$UPSTREAM_FRONTEND_REPO"
+git -C "$UPSTREAM_FRONTEND_DIR" fetch --depth 1 origin "$FRONTEND_SHA"
+git -C "$UPSTREAM_FRONTEND_DIR" checkout --detach FETCH_HEAD
+test "$(git -C "$UPSTREAM_FRONTEND_DIR" rev-parse HEAD)" = "$FRONTEND_SHA"
 
 # 记录前端上游 SHA，供同步工作流比对
 git -C "$UPSTREAM_FRONTEND_DIR" rev-parse HEAD > "$ROOT/.upstream-fe-sha"
@@ -50,13 +62,10 @@ VITE_API_URL = 'https://sub.store'
 EOF
 
 echo "[prepare] 构建前端..."
-if command -v pnpm >/dev/null 2>&1; then
-  pnpm install --no-frozen-lockfile
-  pnpm build
-else
-  npm install --no-package-lock
-  npm run build
-fi
+PM=$(node -p "require('./package.json').packageManager")
+[[ "$PM" =~ ^pnpm@[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Unsupported package manager"; exit 1; }
+npx --yes "$PM" install --frozen-lockfile
+npx --yes "$PM" build
 
 # ============ 4. 拷贝前端产物到 frontend-dist ============
 rm -rf "$ROOT/frontend-dist"

@@ -121,7 +121,7 @@ function getEnv(req, res) {
     const workerEnv = globalThis.__workerEnv || {};
     const exposedEnv = {};
     for (const key of Object.keys(workerEnv)) {
-        if (/^SUB_STORE_/.test(key) && typeof workerEnv[key] === 'string') {
+        if (['SUB_STORE_FRONTEND_BACKEND_PATH', 'SUB_STORE_BACKEND_CUSTOM_NAME', 'SUB_STORE_BACKEND_CUSTOM_ICON', 'SUB_STORE_BACKEND_SYNC_CRON'].includes(key) && typeof workerEnv[key] === 'string') {
             exposedEnv[key] = workerEnv[key];
         }
     }
