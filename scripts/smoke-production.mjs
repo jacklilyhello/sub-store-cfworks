@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import * as simulation from 'miniflare';
 const createSimulator = (options) => new simulation.Miniflare(typeof simulation.convertV4MiniflareOptions === 'function' ? simulation.convertV4MiniflareOptions(options) : options);
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 const path='/'+ 'a'.repeat(64);
 assert.ok(existsSync('dist/worker.js'));
 assert.ok(existsSync('dist/quickjs.wasm'));
-const base={modules:true,scriptPath:'dist/worker.js',compatibilityDate:'2026-10-20',compatibilityFlags:['nodejs_compat'],modulesRules:[{type:'CompiledWasm',include:['**/*.wasm'],fallthrough:true}],kvNamespaces:['SUB_STORE_DATA']};
+const base={modules:[{type:'ESModule',path:'dist/worker.js',contents:readFileSync('dist/worker.js','utf8')},{type:'CompiledWasm',path:'dist/quickjs.wasm',contents:readFileSync('dist/quickjs.wasm')}],compatibilityDate:'2026-10-20',compatibilityFlags:['nodejs_compat'],kvNamespaces:['SUB_STORE_DATA']};
 const opts={...base,bindings:{SUB_STORE_FRONTEND_BACKEND_PATH:path,SERVE_FRONTEND:'true',SCRIPT_ENGINE:'quickjs',SUB_STORE_PUSH_SERVICE:'test-secret-not-for-response'}};
 const mf=createSimulator(opts);
 try {
